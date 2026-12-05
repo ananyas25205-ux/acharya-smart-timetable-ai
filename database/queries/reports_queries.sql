@@ -1,0 +1,1 @@
+SELECT revision, algorithm, mode, metrics->>'native_status' AS solver_status, metrics->>'hard_violations' AS violations, metrics->>'soft_penalty' AS penalty, metrics->>'seconds' AS wall_seconds FROM timetable_versions ORDER BY revision DESC;

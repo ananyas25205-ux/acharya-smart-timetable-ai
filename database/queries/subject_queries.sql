@@ -1,0 +1,1 @@
+SELECT s.subject_code, s.subject_name, r.section_id, r.semester_required_minutes FROM subjects s JOIN teaching_requirements r USING (subject_code) ORDER BY r.academic_term_id, r.section_id, s.subject_code;

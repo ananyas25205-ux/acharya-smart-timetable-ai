@@ -1,0 +1,1 @@
+"""Acharya Smart Timetable AI."""

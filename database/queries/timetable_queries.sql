@@ -1,0 +1,1 @@
+SELECT v.revision, v.mode, e.day, e.start_min, r.section_id, r.subject_code, e.room_id FROM timetable_versions v JOIN teaching_sessions e ON e.version_id=v.id JOIN teaching_requirements r USING(requirement_id) WHERE v.status='Published' ORDER BY v.revision, e.day, e.start_min;

@@ -1,0 +1,8 @@
+{
+  "tables_verified": 26,
+  "rows_verified": 264,
+  "migration": "0001",
+  "restored_sections": 4,
+  "restored_schedule_valid": true,
+  "restored_schedule_sessions": 20
+}

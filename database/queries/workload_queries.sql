@@ -1,0 +1,1 @@
+SELECT e.version_id, f.faculty_id, sum(e.end_min-e.start_min) AS assigned_minutes FROM teaching_sessions e CROSS JOIN LATERAL jsonb_array_elements_text(e.faculty_ids) AS f(faculty_id) GROUP BY e.version_id,f.faculty_id ORDER BY e.version_id,f.faculty_id;

@@ -1,0 +1,944 @@
+{
+  "academic-terms": [
+    {
+      "academic_term_id": "DEMO-2027",
+      "academic_year": "2026\u201327 \u00b7 Synthetic",
+      "designation": "Even",
+      "commencement": "2027-02-01",
+      "first_day": "2027-02-01",
+      "last_day": "2027-02-26",
+      "teaching_cutoff": null,
+      "end_date": "2027-03-05",
+      "status": "Active"
+    }
+  ],
+  "faculty": [
+    {
+      "faculty_id": "F01",
+      "faculty_name": "Mira Vale",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F02",
+      "faculty_name": "Tara North",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F03",
+      "faculty_name": "Ravi Glen",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F04",
+      "faculty_name": "Nila Ray",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F05",
+      "faculty_name": "Ira Brook",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F06",
+      "faculty_name": "Samar West",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F07",
+      "faculty_name": "Dev Lake",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F08",
+      "faculty_name": "Zoya Hale",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F09",
+      "faculty_name": "Arun Moss",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F10",
+      "faculty_name": "Rhea Lane",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F11",
+      "faculty_name": "Omar Pine",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    },
+    {
+      "faculty_id": "F12",
+      "faculty_name": "Asha Reed",
+      "employee_id": null,
+      "department_code": "CSE",
+      "designation": null,
+      "email": null,
+      "max_daily_minutes": 300,
+      "max_weekly_minutes": 900,
+      "preferred_daily_minutes": null,
+      "status": "Active"
+    }
+  ],
+  "rooms": [
+    {
+      "room_id": "R1",
+      "room_name": "Classroom 201",
+      "room_type": "Classroom",
+      "department_code": "CSE",
+      "capacity": 72,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [],
+      "status": "Active"
+    },
+    {
+      "room_id": "R2",
+      "room_name": "Classroom 202",
+      "room_type": "Classroom",
+      "department_code": "CSE",
+      "capacity": 72,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [],
+      "status": "Active"
+    },
+    {
+      "room_id": "R3",
+      "room_name": "Classroom 203",
+      "room_type": "Classroom",
+      "department_code": "CSE",
+      "capacity": 72,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [],
+      "status": "Active"
+    },
+    {
+      "room_id": "R4",
+      "room_name": "Classroom 204",
+      "room_type": "Classroom",
+      "department_code": "CSE",
+      "capacity": 72,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [],
+      "status": "Active"
+    },
+    {
+      "room_id": "R5",
+      "room_name": "Systems lab 1",
+      "room_type": "Laboratory",
+      "department_code": "CSE",
+      "capacity": 8,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [
+        "Linux"
+      ],
+      "status": "Active"
+    },
+    {
+      "room_id": "R6",
+      "room_name": "Systems lab 2",
+      "room_type": "Laboratory",
+      "department_code": "CSE",
+      "capacity": 8,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [
+        "Linux"
+      ],
+      "status": "Active"
+    },
+    {
+      "room_id": "R7",
+      "room_name": "Systems lab 3",
+      "room_type": "Laboratory",
+      "department_code": "CSE",
+      "capacity": 8,
+      "building": null,
+      "floor": null,
+      "shared_resource": false,
+      "equipment": [
+        "Linux"
+      ],
+      "status": "Active"
+    }
+  ],
+  "sections": [
+    {
+      "section_id": "CSE-4A",
+      "academic_term_id": "DEMO-2027",
+      "department_code": "CSE",
+      "semester_number": 4,
+      "section_name": "CSE-4A",
+      "student_strength": 60,
+      "preferred_room_id": "R1",
+      "class_incharge_id": null,
+      "status": "Active"
+    },
+    {
+      "section_id": "CSE-4B",
+      "academic_term_id": "DEMO-2027",
+      "department_code": "CSE",
+      "semester_number": 4,
+      "section_name": "CSE-4B",
+      "student_strength": 60,
+      "preferred_room_id": "R2",
+      "class_incharge_id": null,
+      "status": "Active"
+    },
+    {
+      "section_id": "CSE-6A",
+      "academic_term_id": "DEMO-2027",
+      "department_code": "CSE",
+      "semester_number": 6,
+      "section_name": "CSE-6A",
+      "student_strength": 60,
+      "preferred_room_id": "R3",
+      "class_incharge_id": null,
+      "status": "Active"
+    },
+    {
+      "section_id": "CSE-6B",
+      "academic_term_id": "DEMO-2027",
+      "department_code": "CSE",
+      "semester_number": 6,
+      "section_name": "CSE-6B",
+      "student_strength": 60,
+      "preferred_room_id": "R4",
+      "class_incharge_id": null,
+      "status": "Active"
+    }
+  ],
+  "subjects": [
+    {
+      "subject_code": "CS401",
+      "subject_name": "Algorithms",
+      "department_code": "CSE",
+      "semester_number": 4,
+      "subject_type": "Theory",
+      "credits": null,
+      "status": "Active"
+    },
+    {
+      "subject_code": "CS402",
+      "subject_name": "Database systems",
+      "department_code": "CSE",
+      "semester_number": 4,
+      "subject_type": "Theory",
+      "credits": null,
+      "status": "Active"
+    },
+    {
+      "subject_code": "CS403",
+      "subject_name": "Programming lab",
+      "department_code": "CSE",
+      "semester_number": 4,
+      "subject_type": "Laboratory",
+      "credits": null,
+      "status": "Active"
+    },
+    {
+      "subject_code": "CS601",
+      "subject_name": "Networks",
+      "department_code": "CSE",
+      "semester_number": 6,
+      "subject_type": "Theory",
+      "credits": null,
+      "status": "Active"
+    },
+    {
+      "subject_code": "CS602",
+      "subject_name": "Distributed systems",
+      "department_code": "CSE",
+      "semester_number": 6,
+      "subject_type": "Theory",
+      "credits": null,
+      "status": "Active"
+    },
+    {
+      "subject_code": "CS603",
+      "subject_name": "Systems lab",
+      "department_code": "CSE",
+      "semester_number": 6,
+      "subject_type": "Laboratory",
+      "credits": null,
+      "status": "Active"
+    }
+  ],
+  "student-groups": [
+    {
+      "group_id": "CSE-4A-1",
+      "section_id": "CSE-4A",
+      "batch_name": "Batch 1",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-4A"
+    },
+    {
+      "group_id": "CSE-4A-2",
+      "section_id": "CSE-4A",
+      "batch_name": "Batch 2",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-4A"
+    },
+    {
+      "group_id": "CSE-4B-1",
+      "section_id": "CSE-4B",
+      "batch_name": "Batch 1",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-4B"
+    },
+    {
+      "group_id": "CSE-4B-2",
+      "section_id": "CSE-4B",
+      "batch_name": "Batch 2",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-4B"
+    },
+    {
+      "group_id": "CSE-6A-1",
+      "section_id": "CSE-6A",
+      "batch_name": "Batch 1",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-6A"
+    },
+    {
+      "group_id": "CSE-6A-2",
+      "section_id": "CSE-6A",
+      "batch_name": "Batch 2",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-6A"
+    },
+    {
+      "group_id": "CSE-6B-1",
+      "section_id": "CSE-6B",
+      "batch_name": "Batch 1",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-6B"
+    },
+    {
+      "group_id": "CSE-6B-2",
+      "section_id": "CSE-6B",
+      "batch_name": "Batch 2",
+      "batch_strength": 30,
+      "group_type": "Partition",
+      "partition_id": "CSE-6B"
+    }
+  ],
+  "group-conflicts": [],
+  "teaching-requirements": [
+    {
+      "requirement_id": "CSE-4A-CS401",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS401",
+      "section_id": "CSE-4A",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-4A-CS402",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS402",
+      "section_id": "CSE-4A",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-4A-CS403",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS403",
+      "section_id": "CSE-4A",
+      "student_group_id": null,
+      "session_type": "Laboratory",
+      "sessions_per_week": 1,
+      "session_duration_minutes": 120,
+      "semester_required_minutes": 480,
+      "required_room_type": "Laboratory",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [
+        "Linux"
+      ],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-4B-CS401",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS401",
+      "section_id": "CSE-4B",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-4B-CS402",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS402",
+      "section_id": "CSE-4B",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-4B-CS403",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS403",
+      "section_id": "CSE-4B",
+      "student_group_id": null,
+      "session_type": "Laboratory",
+      "sessions_per_week": 1,
+      "session_duration_minutes": 120,
+      "semester_required_minutes": 480,
+      "required_room_type": "Laboratory",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [
+        "Linux"
+      ],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-6A-CS601",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS601",
+      "section_id": "CSE-6A",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-6A-CS602",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS602",
+      "section_id": "CSE-6A",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-6A-CS603",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS603",
+      "section_id": "CSE-6A",
+      "student_group_id": null,
+      "session_type": "Laboratory",
+      "sessions_per_week": 1,
+      "session_duration_minutes": 120,
+      "semester_required_minutes": 480,
+      "required_room_type": "Laboratory",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [
+        "Linux"
+      ],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-6B-CS601",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS601",
+      "section_id": "CSE-6B",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-6B-CS602",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS602",
+      "section_id": "CSE-6B",
+      "student_group_id": null,
+      "session_type": "Theory",
+      "sessions_per_week": 2,
+      "session_duration_minutes": 60,
+      "semester_required_minutes": 480,
+      "required_room_type": "Classroom",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [],
+      "min_teaching_days": null
+    },
+    {
+      "requirement_id": "CSE-6B-CS603",
+      "academic_term_id": "DEMO-2027",
+      "subject_code": "CS603",
+      "section_id": "CSE-6B",
+      "student_group_id": null,
+      "session_type": "Laboratory",
+      "sessions_per_week": 1,
+      "session_duration_minutes": 120,
+      "semester_required_minutes": 480,
+      "required_room_type": "Laboratory",
+      "max_sessions_per_day": 1,
+      "daily_limit_mandatory": true,
+      "required_equipment": [
+        "Linux"
+      ],
+      "min_teaching_days": null
+    }
+  ],
+  "faculty-allocations": [
+    {
+      "allocation_id": "A-CSE-4A-CS401",
+      "requirement_id": "CSE-4A-CS401",
+      "faculty_id": "F01",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-4A-CS402",
+      "requirement_id": "CSE-4A-CS402",
+      "faculty_id": "F02",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-4A-CS403",
+      "requirement_id": "CSE-4A-CS403",
+      "faculty_id": "F03",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-4B-CS401",
+      "requirement_id": "CSE-4B-CS401",
+      "faculty_id": "F03",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-4B-CS402",
+      "requirement_id": "CSE-4B-CS402",
+      "faculty_id": "F04",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-4B-CS403",
+      "requirement_id": "CSE-4B-CS403",
+      "faculty_id": "F05",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-6A-CS601",
+      "requirement_id": "CSE-6A-CS601",
+      "faculty_id": "F05",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-6A-CS602",
+      "requirement_id": "CSE-6A-CS602",
+      "faculty_id": "F06",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-6A-CS603",
+      "requirement_id": "CSE-6A-CS603",
+      "faculty_id": "F07",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-6B-CS601",
+      "requirement_id": "CSE-6B-CS601",
+      "faculty_id": "F07",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-6B-CS602",
+      "requirement_id": "CSE-6B-CS602",
+      "faculty_id": "F08",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    },
+    {
+      "allocation_id": "A-CSE-6B-CS603",
+      "requirement_id": "CSE-6B-CS603",
+      "faculty_id": "F09",
+      "assignment_role": "Primary",
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "status": "Active"
+    }
+  ],
+  "working-days": [
+    {
+      "rule_id": "W0",
+      "academic_term_id": "DEMO-2027",
+      "weekday": 0,
+      "pattern": "Weekly",
+      "reference_date": null,
+      "timing_template_id": "Standard"
+    },
+    {
+      "rule_id": "W1",
+      "academic_term_id": "DEMO-2027",
+      "weekday": 1,
+      "pattern": "Weekly",
+      "reference_date": null,
+      "timing_template_id": "Standard"
+    },
+    {
+      "rule_id": "W2",
+      "academic_term_id": "DEMO-2027",
+      "weekday": 2,
+      "pattern": "Weekly",
+      "reference_date": null,
+      "timing_template_id": "Standard"
+    },
+    {
+      "rule_id": "W3",
+      "academic_term_id": "DEMO-2027",
+      "weekday": 3,
+      "pattern": "Weekly",
+      "reference_date": null,
+      "timing_template_id": "Standard"
+    },
+    {
+      "rule_id": "W4",
+      "academic_term_id": "DEMO-2027",
+      "weekday": 4,
+      "pattern": "Weekly",
+      "reference_date": null,
+      "timing_template_id": "Standard"
+    }
+  ],
+  "period-timings": [
+    {
+      "period_id": "P0",
+      "academic_term_id": "DEMO-2027",
+      "timing_template_id": "Standard",
+      "period_name": "Period 1",
+      "start_time": "09:00",
+      "end_time": "10:00",
+      "teaching_allowed": true
+    },
+    {
+      "period_id": "P1",
+      "academic_term_id": "DEMO-2027",
+      "timing_template_id": "Standard",
+      "period_name": "Period 2",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "teaching_allowed": true
+    },
+    {
+      "period_id": "P2",
+      "academic_term_id": "DEMO-2027",
+      "timing_template_id": "Standard",
+      "period_name": "Break",
+      "start_time": "11:00",
+      "end_time": "11:20",
+      "teaching_allowed": false
+    },
+    {
+      "period_id": "P3",
+      "academic_term_id": "DEMO-2027",
+      "timing_template_id": "Standard",
+      "period_name": "Period 4",
+      "start_time": "11:20",
+      "end_time": "12:20",
+      "teaching_allowed": true
+    },
+    {
+      "period_id": "P4",
+      "academic_term_id": "DEMO-2027",
+      "timing_template_id": "Standard",
+      "period_name": "Period 5",
+      "start_time": "12:20",
+      "end_time": "13:20",
+      "teaching_allowed": true
+    },
+    {
+      "period_id": "P5",
+      "academic_term_id": "DEMO-2027",
+      "timing_template_id": "Standard",
+      "period_name": "Period 6",
+      "start_time": "14:00",
+      "end_time": "15:00",
+      "teaching_allowed": true
+    }
+  ],
+  "day-overrides": [
+    {
+      "override_id": "SAT-1",
+      "academic_term_id": "DEMO-2027",
+      "date": "2027-02-13",
+      "is_working_day": true,
+      "timing_template_id": "Standard",
+      "follows_weekday_pattern": 0,
+      "affected_section_ids": [
+        "ALL"
+      ],
+      "reason": "Synthetic replacement Monday"
+    }
+  ],
+  "calendar/events": [
+    {
+      "event_id": "E1",
+      "academic_term_id": "DEMO-2027",
+      "event_name": "Sample department holiday",
+      "category": "Holiday",
+      "start_date": "2027-02-08",
+      "end_date": "2027-02-08",
+      "all_day": true,
+      "start_time": null,
+      "end_time": null,
+      "affected_section_ids": [
+        "ALL"
+      ],
+      "affected_faculty_ids": null,
+      "reserved_room_ids": null,
+      "blocks_regular_classes": true,
+      "approval": "Approved",
+      "source_reference": null,
+      "remarks": null
+    },
+    {
+      "event_id": "E2",
+      "academic_term_id": "DEMO-2027",
+      "event_name": "Mock internal assessment",
+      "category": "Examination",
+      "start_date": "2027-02-17",
+      "end_date": "2027-02-17",
+      "all_day": false,
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "affected_section_ids": [
+        "CSE-4A"
+      ],
+      "affected_faculty_ids": null,
+      "reserved_room_ids": null,
+      "blocks_regular_classes": true,
+      "approval": "Approved",
+      "source_reference": null,
+      "remarks": null
+    },
+    {
+      "event_id": "E3",
+      "academic_term_id": "DEMO-2027",
+      "event_name": "Sample systems workshop",
+      "category": "College-event",
+      "start_date": "2027-02-19",
+      "end_date": "2027-02-19",
+      "all_day": true,
+      "start_time": null,
+      "end_time": null,
+      "affected_section_ids": null,
+      "affected_faculty_ids": null,
+      "reserved_room_ids": [
+        "R5"
+      ],
+      "blocks_regular_classes": true,
+      "approval": "Approved",
+      "source_reference": null,
+      "remarks": null
+    },
+    {
+      "event_id": "E4",
+      "academic_term_id": "DEMO-2027",
+      "event_name": "Sample faculty leave",
+      "category": "Faculty-leave",
+      "start_date": "2027-02-16",
+      "end_date": "2027-02-16",
+      "all_day": true,
+      "start_time": null,
+      "end_time": null,
+      "affected_section_ids": null,
+      "affected_faculty_ids": [
+        "F02"
+      ],
+      "reserved_room_ids": null,
+      "blocks_regular_classes": true,
+      "approval": "Approved",
+      "source_reference": null,
+      "remarks": null
+    }
+  ],
+  "faculty-availability": [
+    {
+      "availability_id": "AV1",
+      "academic_term_id": "DEMO-2027",
+      "faculty_id": "F01",
+      "weekday": 1,
+      "specific_date": null,
+      "effective_start_date": null,
+      "effective_end_date": null,
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "availability_type": "UNAVAILABLE",
+      "remarks": null
+    }
+  ],
+  "fixed-sessions": []
+}
