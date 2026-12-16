@@ -13,15 +13,26 @@ log=logging.getLogger("worker")
 
 def execute(j):
     opts=j["settings"]
-    algorithms=["Genetic","Memetic","CP-SAT"] if opts["algorithm"]=="Compare" else [opts["algorithm"]]
+    algorithms=["CP-SAT","Memetic","Genetic"] if opts["algorithm"] in ("Compare","Auto") else [opts["algorithm"]]
     runs=[]
     reference=None
-    if len(algorithms)>1 and opts["mode"]=="adjusted":
+    if opts["algorithm"]=="Compare" and len(algorithms)>1 and opts["mode"]=="adjusted":
         p=Problem(j["snapshot"],"weekly")
         reference=cp_sat(p,opts["seconds"]*.3,opts["seed"]) if not p.errors else ([],"PRECHECK_FAILED",[])
     for a in algorithms:
         sessions,metrics=run(j["snapshot"],opts["mode"],a,opts["seconds"],opts["seed"],opts["pinned"],opts["reference"],reference)
+        metrics["comparison_group"]=opts.get("comparison_group")
         runs.append((a,sessions,metrics))
+        if opts["algorithm"]=="Auto" and metrics["valid"]:
+            break
+    if opts["algorithm"]=="Auto" and runs:
+        best=max(runs,key=lambda item:(
+            bool(item[2]["valid"]),
+            item[2]["scheduled_minutes"],
+            -item[2]["hard_violations"],
+            -item[2]["soft_penalty"],
+        ))
+        runs=[best]
     with engine.begin() as c:
         serialize_writes(c)
         t=tables()["generation_jobs"]
@@ -57,7 +68,7 @@ def cycle():
                 c.execute(t.update().where(t.c.id==job["id"]).values(status="RUNNING",started_at=datetime.now(timezone.utc)))
             child=mp.get_context("spawn").Process(target=execute,args=(dict(job),))
             child.start()
-            deadline=time.monotonic()+job["settings"]["seconds"]*(3 if job["settings"]["algorithm"]=="Compare" else 1)+120
+            deadline=time.monotonic()+job["settings"]["seconds"]*(3 if job["settings"]["algorithm"] in ("Compare","Auto") else 1)+120
             while child.is_alive():
                 child.join(0.5)
                 with engine.connect() as c:

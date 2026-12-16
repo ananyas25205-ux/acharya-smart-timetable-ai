@@ -30,6 +30,8 @@ if __name__=="__main__":
     try:
         restore(folder/record["name"],target)
         restored=counts(dest)
+        with dest.connect() as c:
+            migration=c.scalar(text("SELECT version_num FROM alembic_version"))
         assert restored==source_counts,"Restored row counts differ; run drill with writes paused."
         with dest.connect() as c:
             snap=snapshot(c,"DEMO-2027")
@@ -38,7 +40,7 @@ if __name__=="__main__":
             from app.solvers import run
             _,metrics=run(snap,"weekly","CP-SAT",4,31)
             assert metrics["valid"]
-        report={"tables_verified":len(restored),"rows_verified":sum(restored.values()),"migration":"0001","restored_sections":len(snap["sections"]),
+        report={"tables_verified":len(restored),"rows_verified":sum(restored.values()),"migration":migration,"restored_sections":len(snap["sections"]),
                 "restored_schedule_valid":metrics["valid"],"restored_schedule_sessions":metrics["scheduled_sessions"]}
         (ROOT/"docs"/"restore-drill.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print(report)

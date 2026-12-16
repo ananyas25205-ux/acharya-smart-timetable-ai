@@ -34,7 +34,7 @@ class Calendar:
                 self.periods.setdefault(p["timing_template_id"],[]).append((minute(p["start_time"]),minute(p["end_time"])))
         for periods in self.periods.values():
             periods.sort()
-        self.events=[e for e in data["calendar/events"] if e["approval"]=="Approved" and e["blocks_regular_classes"]]
+        self.events=[e for e in data["calendar/events"] if e["approval"]=="Approved" and e["blocks_regular_classes"] and e["category"] in ("Holiday","Examination","Faculty-leave")]
 
     def days(self):
         first=date.fromisoformat(self.term["first_day"])
@@ -88,6 +88,8 @@ class Calendar:
                 continue
             if rule["specific_date"] and (self.weekly or rule["specific_date"]!=day.isoformat()):
                 continue
+            if self.weekly and (rule["effective_start_date"] or rule["effective_end_date"]) and rule["weekday"] is None:
+                continue
             if not self.weekly and (rule["effective_start_date"] and day.isoformat()<rule["effective_start_date"] or rule["effective_end_date"] and day.isoformat()>rule["effective_end_date"]):
                 continue
             return True
@@ -95,12 +97,15 @@ class Calendar:
 
     def faculty_rules(self,person,day,start,end):
         for a in self.data["faculty-availability"]:
-            if a["faculty_id"]!=person or not intersects(start,end,minute(a["start_time"]),minute(a["end_time"])):
+            if a["faculty_id"]!=person or not intersects(start,end,minute(a["start_time"] or "00:00"),minute(a["end_time"] or "23:59")):
                 continue
             if a["specific_date"]:
                 if self.weekly or a["specific_date"]!=day.isoformat():
                     continue
-            elif a["weekday"]!=day.weekday():
+            elif a["weekday"] is not None:
+                if a["weekday"]!=day.weekday():
+                    continue
+            elif self.weekly:
                 continue
             if not self.weekly and (a["effective_start_date"] and day.isoformat()<a["effective_start_date"] or a["effective_end_date"] and day.isoformat()>a["effective_end_date"]):
                 continue
@@ -115,6 +120,6 @@ class Calendar:
                 template,_=self.pattern(d,section)
                 periods=self.periods.get(template,[])
                 available=[(a,b) for a,b in periods if not self.event_blocks(d.isoformat(),a,b,section)]
-                days.append({"date":d.isoformat(),"working":bool(template),"periods":len(available),"minutes":sum(b-a for a,b in available)})
+                days.append({"date":d.isoformat(),"working":bool(template) and (not periods or bool(available)),"periods":len(available),"minutes":sum(b-a for a,b in available)})
             result[section]=days
         return result

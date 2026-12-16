@@ -22,9 +22,10 @@ def parse_field(field, value):
             raise ValueError(f"{name} is out of range.")
         return n
     if kind=="bool":
-        if str(value).lower() not in ("true","false","1","0"):
-            raise ValueError(f"{name} requires true or false.")
-        return str(value).lower() in ("true","1")
+        v=str(value).strip().lower()
+        if v not in ("true","false","1","0","yes","no","y","n"):
+            raise ValueError(f"{name} requires Yes or No.")
+        return v in ("true","1","yes","y")
     if kind=="list":
         items = value if isinstance(value,list) else str(value).split(";")
         items = list(dict.fromkeys(str(v).strip() for v in items if str(v).strip()))
@@ -81,8 +82,14 @@ def normalize(key, raw):
             raise ValueError("Select at least one affected resource. Use ALL explicitly for all sections.")
         if not r["all_day"] and not (r["start_time"] and r["end_time"]):
             raise ValueError("Partial-day events require both times.")
-    if key=="faculty-availability" and r["specific_date"] is None and r["weekday"] is None:
-        raise ValueError("Select a weekday or a specific date.")
+    if key=="faculty-availability":
+        if (r["start_time"] is None)!=(r["end_time"] is None):
+            raise ValueError("Provide both start and end times, or leave both blank for a full day off.")
+        if r["start_time"] is None and r["end_time"] is None:
+            r["start_time"]="00:00"
+            r["end_time"]="23:59"
+        if r["specific_date"] is None and r["weekday"] is None and not (r["effective_start_date"] and r["effective_end_date"]):
+            raise ValueError("Select a weekday, a specific date, or both leave start and end dates.")
     return r
 
 
@@ -91,6 +98,35 @@ def get_record(conn,key,pk):
     t=tables()[s["table"]]
     row=conn.execute(select(t).where(t.c[s["pk"]]==pk)).mappings().first()
     return plain(dict(row)) if row else None
+
+
+def is_qualified_for(faculty_row,requirement_row):
+    qualified=faculty_row.get("qualified_subjects") or []
+    if not qualified:
+        return True
+    code=requirement_row["subject_code"]
+    stype=requirement_row.get("session_type") or "Theory"
+    return code in qualified or f"{code}:{stype}" in qualified
+
+
+def target_semesters(data,sem=None):
+    if sem and 1<=int(sem)<=8:
+        return {int(sem)}
+    sec_sems={s.get("semester_number") for s in data.get("sections",[]) if s.get("status","Active")=="Active" and s.get("semester_number")}
+    if sec_sems:
+        return sec_sems
+    term=(data.get("academic-terms") or [{}])[0]
+    m=re.search(r"(?:^|[^0-9])([1-8])\s*SEM",term.get("academic_term_id",""),re.IGNORECASE)
+    if m:
+        return {int(m.group(1))}
+    parity=1 if term.get("designation")=="Odd" else 0
+    return {n for n in range(1,9) if n%2==parity}
+
+
+def faculty_matches_sem(fac,sem_codes,active_fids=()):
+    if fac["faculty_id"] in active_fids:
+        return True
+    return any(str(q).split(":")[0] in sem_codes for q in (fac.get("qualified_subjects") or []))
 
 
 def save(conn,key,raw,mode="upsert"):
@@ -134,10 +170,45 @@ def save(conn,key,raw,mode="upsert"):
             t.c.timing_template_id==r["timing_template_id"],t.c.start_time<time.fromisoformat(r["end_time"]),t.c.end_time>time.fromisoformat(r["start_time"]))
         if conn.scalar(overlap):
             raise ValueError("Period overlaps another interval in the timing template.")
+    if key=="faculty-allocations":
+        fac=get_record(conn,"faculty",r["faculty_id"])
+        req=get_record(conn,"teaching-requirements",r["requirement_id"])
+        if r.get("status","Active")=="Active" and not is_qualified_for(fac,req):
+            qualified=fac.get("qualified_subjects") or []
+            raise ValueError(f"{fac['faculty_name']} only handles {', '.join(qualified)} and cannot be assigned to {req['subject_code']} ({req['session_type']}).")
+    if key=="academic-terms" and r["status"]=="Active":
+        conn.execute(t.update().where(t.c.status=="Active",t.c[pk]!=r[pk]).values(status="Draft"))
     if old:
         from sqlalchemy import func
         changes=r|({"updated_at":func.now()} if key=="calendar/events" else {})
         conn.execute(t.update().where(t.c[pk]==r[pk]).values(**changes))
     else:
         conn.execute(t.insert().values(**r))
+    return r
+
+
+def rename_faculty_id(conn,old_id,raw):
+    r=normalize("faculty",raw)
+    new_id=r["faculty_id"]
+    if new_id==old_id:
+        return save(conn,"faculty",r,"update")
+    if get_record(conn,"faculty",new_id):
+        raise ValueError(f"faculty_id: record {new_id} already exists.")
+    ft=tables()["faculty"]
+    conn.execute(ft.insert().values(**r))
+    for tbl_name,col in [("sections","class_incharge_id"),("faculty_allocations","faculty_id"),("faculty_availability","faculty_id"),("users","faculty_id")]:
+        tbl=tables()[tbl_name]
+        conn.execute(tbl.update().where(tbl.c[col]==old_id).values(**{col:new_id}))
+    for tbl_name,col in [("fixed_sessions","faculty_ids"),("calendar_events","affected_faculty_ids"),("teaching_sessions","faculty_ids")]:
+        tbl=tables()[tbl_name]
+        for row in conn.execute(select(tbl)).mappings():
+            vals=row[col]
+            if isinstance(vals,list) and old_id in vals:
+                updated=[new_id if v==old_id else v for v in vals]
+                if tbl_name=="teaching_sessions":
+                    conn.execute(tbl.update().where(tbl.c.version_id==row["version_id"],tbl.c.session_id==row["session_id"]).values(**{col:updated}))
+                else:
+                    pk_col=tbl_name=="fixed_sessions" and "fixed_id" or "event_id"
+                    conn.execute(tbl.update().where(tbl.c[pk_col]==row[pk_col]).values(**{col:updated}))
+    conn.execute(ft.delete().where(ft.c.faculty_id==old_id))
     return r

@@ -6,9 +6,9 @@ import subprocess
 from datetime import datetime,timezone,timedelta
 from fastapi import APIRouter,Depends,HTTPException
 from app.db import engine,audit,ROOT,identifier
-from app.auth import identity
+from app.auth import require_roles
 
-api=APIRouter(prefix="/backups",dependencies=[Depends(identity)])
+api=APIRouter(prefix="/backups",dependencies=[Depends(require_roles("admin"))])
 
 
 def binary(name):
@@ -63,7 +63,7 @@ def list_backups():
 
 
 @api.post("")
-def backup(user=Depends(identity)):
+def backup(user=Depends(require_roles("admin"))):
     if os.getenv("BACKUP_ENABLED","false").lower()!="true":
         raise HTTPException(409,"Configure a private backup directory and enable backups on the server.")
     record=create_backup(folder())

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict WASJYM0nESpEaoT1ahkdbYCY3TgnYfPHqWVKpLb3ZqJXV8lXOta0kyrsD5Lw2xE
+\restrict GBxXTeKXkafW3lViaASuTEdxH40J8QoV0hbQmc9XhCWt9tBX6nP4HaSkTfIOP4B
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
@@ -130,6 +130,9 @@ CREATE TABLE public.calendar_events (
     remarks character varying(500),
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    event_type character varying(160),
+    external_id character varying(500),
+    source_timezone character varying(100),
     CONSTRAINT calendar_events_approval_check CHECK (((approval)::text = ANY ((ARRAY['Draft'::character varying, 'Approved'::character varying])::text[]))),
     CONSTRAINT calendar_events_category_check CHECK (((category)::text = ANY ((ARRAY['Holiday'::character varying, 'Examination'::character varying, 'College-event'::character varying, 'Faculty-leave'::character varying, 'Room-closure'::character varying, 'External-reservation'::character varying])::text[])))
 );
@@ -178,6 +181,7 @@ CREATE TABLE public.faculty (
     max_daily_minutes integer,
     max_weekly_minutes integer,
     preferred_daily_minutes integer,
+    qualified_subjects jsonb DEFAULT '[]'::jsonb NOT NULL,
     status character varying(500) NOT NULL,
     CONSTRAINT faculty_max_daily_minutes_check CHECK ((max_daily_minutes > 0)),
     CONSTRAINT faculty_max_weekly_minutes_check CHECK ((max_weekly_minutes > 0)),
@@ -755,6 +759,13 @@ ALTER TABLE ONLY public.working_days
 
 
 --
+-- Name: calendar_external_reference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX calendar_external_reference ON public.calendar_events USING btree (academic_term_id, external_id);
+
+
+--
 -- Name: events_term_dates; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1085,5 +1096,5 @@ ALTER TABLE ONLY public.working_days
 -- PostgreSQL database dump complete
 --
 
-\unrestrict WASJYM0nESpEaoT1ahkdbYCY3TgnYfPHqWVKpLb3ZqJXV8lXOta0kyrsD5Lw2xE
+\unrestrict GBxXTeKXkafW3lViaASuTEdxH40J8QoV0hbQmc9XhCWt9tBX6nP4HaSkTfIOP4B
 

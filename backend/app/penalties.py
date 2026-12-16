@@ -4,9 +4,9 @@ from math import ceil
 
 DEFAULT_WEIGHTS={
     "avoid":20,"preferred_room":10,"repeat_day":25,"preferred_time":20,"lab_time":10,
-    "faculty_balance":0,"student_gaps":0,"faculty_gaps":0,"student_balance":0,
+    "faculty_balance":0,"student_gaps":25,"faculty_gaps":15,"student_balance":20,
     "weekly_consistency":30,"disruption":30,"room_changes":0,"recovery_distribution":0,
-    "semester_distribution":0,"consecutive_theory":0}
+    "semester_distribution":0,"consecutive_theory":10}
 DESCRIPTIONS={
     "avoid":"One assigned faculty avoid interval.",
     "preferred_room":"One session outside its section’s preferred room.",
@@ -34,19 +34,35 @@ def extra_counts(p,items,model=None):
         return {}
     groups=defaultdict(lambda:defaultdict(list))
     result=defaultdict(int)
-    def positive(expr):
+    def positive(expr, ub=10**6):
         if model is None or isinstance(expr,int):
             return max(0,expr)
-        v=model.new_int_var(0,10**8,"")
-        model.add_max_equality(v,[expr,0])
+        v=model.new_bool_var("") if ub==1 else model.new_int_var(0,ub,"")
+        model.add(v>=expr)
         return v
     def present(xs):
         if not xs:
             return 0
         if model is None:
             return int(any(xs))
+        if len(xs)==1:
+            return xs[0]
         v=model.new_bool_var("")
         model.add_max_equality(v,xs)
+        return v
+    def combine_or(a,b):
+        if (isinstance(a,int) and a==1) or (isinstance(b,int) and b==1):
+            return 1
+        if isinstance(a,int) and a==0:
+            return b
+        if isinstance(b,int) and b==0:
+            return a
+        if model is None:
+            return int(bool(a or b))
+        v=model.new_bool_var("")
+        model.add(v>=a)
+        model.add(v>=b)
+        model.add(v<=a+b)
         return v
     for c,x in items:
         req=p.reqs[c.req]
@@ -94,15 +110,25 @@ def extra_counts(p,items,model=None):
     for metric in ("student_gaps","faculty_gaps","consecutive_theory"):
         by_day=defaultdict(dict)
         for (resource,day,start),values in groups[metric].items():
-            by_day[resource,day][start]=present(values)
+            by_day[resource,day][start]=present(values) if model is None else sum(values)
         for slots in by_day.values():
             occupancy=[slots.get(t,0) for t in p.teaching_starts]
             if metric=="consecutive_theory":
                 for i in range(len(occupancy)-3):
                     run=p.teaching_starts[i:i+4]
                     if all((a,b) in p.contiguous for a,b in zip(run,run[1:])):
-                        result[metric]+=positive(sum(occupancy[i:i+4])-3)
+                        result[metric]+=positive(sum(occupancy[i:i+4])-3, ub=1)
             else:
-                for i in range(1,len(occupancy)-1):
-                    result[metric]+=positive(present(occupancy[:i])+present(occupancy[i+1:])-occupancy[i]-1)
+                n=len(occupancy)
+                if n<3:
+                    continue
+                before=[0]*n
+                after=[0]*n
+                for i in range(1,n):
+                    before[i]=combine_or(before[i-1],occupancy[i-1])
+                for i in range(n-2,-1,-1):
+                    after[i]=combine_or(after[i+1],occupancy[i+1])
+                for i in range(1,n-1):
+                    if not (isinstance(before[i],int) and before[i]==0) and not (isinstance(after[i],int) and after[i]==0) and not (isinstance(occupancy[i],int) and occupancy[i]==1):
+                        result[metric]+=positive(before[i]+after[i]-occupancy[i]-1, ub=1)
     return dict(result)

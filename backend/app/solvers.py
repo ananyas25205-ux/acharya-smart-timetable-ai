@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from ortools.sat.python import cp_model
 from app.penalties import extra_counts
+from app.db import SOLVER_DEFAULTS
 from app.problem import Occupancy, Problem, session_key, validate
 
 
@@ -27,6 +28,12 @@ def materialize(problem,choices):
 
 def cp_sat(p,seconds,seed):
     model=cp_model.CpModel()
+    one=model.new_constant(1)
+    pinned_choices=[p.lookup[session_key(pin)] for pin in p.pinned]
+    pinned_set=set(pinned_choices)
+    pinned_by_req=defaultdict(list)
+    for c in pinned_choices:
+        pinned_by_req[c.req].append(c)
     assignments={}
     usage=defaultdict(list)
     budgets=defaultdict(list)
@@ -34,9 +41,11 @@ def cp_sat(p,seconds,seed):
     days=defaultdict(list)
     objective=[]
     for rid,choices in p.domains.items():
+        pin_list=pinned_by_req[rid]
+        active_choices=pin_list if len(pin_list)==len(set(pin_list))==p.target[rid] else choices
         variables=[]
-        for c in choices:
-            x=model.new_bool_var("")
+        for c in active_choices:
+            x=one if c in pinned_set else model.new_bool_var("")
             assignments[c]=x
             variables.append(x)
             objective.append(c.cost*x)
@@ -46,9 +55,8 @@ def cp_sat(p,seconds,seed):
             for key,units,bound in p.limits(c):
                 budgets[key].append(units*x)
                 bounds[key]=bound
-        model.add(sum(variables)==p.target[rid])
-    for pin in p.pinned:
-        model.add(assignments[p.lookup[session_key(pin)]]==1)
+        if len(pin_list)!=p.target[rid]:
+            model.add(sum(variables)==p.target[rid])
     for intervals in usage.values():
         boundaries=sorted({a for a,_,_ in intervals})
         for boundary in boundaries:
@@ -63,18 +71,41 @@ def cp_sat(p,seconds,seed):
             active=model.new_bool_var("")
             model.add_max_equality(active,variables)
             teaching_days[rid].append(active)
-        excess=model.new_int_var(0,p.target[rid],"")
-        model.add(excess>=sum(variables)-1)
-        objective.append(excess*p.data["weights"]["repeat_day"])
+        if len(variables)>1 and p.data["weights"]["repeat_day"]:
+            excess=model.new_int_var(0,p.target[rid],"")
+            model.add(excess>=sum(variables)-1)
+            objective.append(excess*p.data["weights"]["repeat_day"])
     for rid,indicators in teaching_days.items():
         model.add(sum(indicators)>=p.reqs[rid]["min_teaching_days"])
     extra=extra_counts(p,assignments.items(),model)
     objective.extend(value*p.data["weights"][key] for key,value in extra.items())
-    model.minimize(sum(objective))
+    model.minimize(cp_model.LinearExpr.Sum(objective))
+    # A complete feasible assignment gives the integer search an incumbent early.
+    occupancy=Occupancy(p)
+    initial={p.lookup[session_key(s)] for s in p.pinned}
+    for c in initial:
+        occupancy.add(c)
+    demand=Counter(c.req for c in initial)
+    for rid in sorted(p.target,key=lambda r:len(p.domains[r])/p.target[r]):
+        remaining=p.target[rid]-demand[rid]
+        for c in sorted(p.domains[rid],key=lambda c:(c.cost,c.start,c.day)):
+            if remaining<=0:
+                break
+            if c not in initial and occupancy.fits(c):
+                initial.add(c)
+                occupancy.add(c)
+                remaining-=1
+    if initial:
+        complete_hint=len(initial)==sum(p.target.values())
+        for c,x in assignments.items():
+            if c not in pinned_set and (complete_hint or c in initial):
+                model.add_hint(x,int(c in initial))
     solver=cp_model.CpSolver()
     solver.parameters.max_time_in_seconds=seconds
     solver.parameters.random_seed=seed
-    solver.parameters.num_search_workers=1
+    config=SOLVER_DEFAULTS|p.data.get("solver",{})
+    solver.parameters.num_search_workers=config["cp_workers"]
+    solver.parameters.log_search_progress=config["search_log"]
     status=solver.solve(model)
     if status not in (cp_model.OPTIMAL,cp_model.FEASIBLE):
         return [],solver.status_name(status),[]
@@ -83,6 +114,7 @@ def cp_sat(p,seconds,seed):
 
 def evolution(p,seconds,seed,memetic):
     rng=random.Random(seed)
+    config=SOLVER_DEFAULTS|p.data.get("solver",{})
     deadline=time.monotonic()+seconds
     fixed=[p.lookup[session_key(s)] for s in p.pinned]
     taken=Counter(c.req for c in fixed)
@@ -100,12 +132,15 @@ def evolution(p,seconds,seed,memetic):
                 options=[old]
             else:
                 domain=p.domains[rid]
-                pool=rng.sample(domain,min(24,len(domain)))
+                pool=rng.sample(domain,min(24,config["repair_trials"],len(domain)))
+                if old is None and len(domain)>24:
+                    cheap=sorted(domain,key=lambda c:(c.cost,c.day,c.start))[:min(16,len(domain))]
+                    pool=list(dict.fromkeys(cheap+pool))
                 options=[c for c in pool if occ.fits(c)]
                 if old and occ.fits(old):
                     options.append(old)
                 if not options:
-                    options=[c for c in domain if occ.fits(c)]
+                    options=[c for c in rng.sample(domain,min(len(domain),config["repair_trials"])) if occ.fits(c)]
             if not options:
                 child.append(None)
                 missing+=1
@@ -126,22 +161,28 @@ def evolution(p,seconds,seed,memetic):
 
     initial=[None]*len(genes)
     population=[repair(initial)]
-    while len(population)<18 and time.monotonic()<deadline:
+    while len(population)<config["population"] and time.monotonic()<deadline:
         population.append(repair(initial))
     best=min(population,key=lambda x:x[0])
     trace=[{"generation":0,"missing":best[0][0],"penalty":best[0][1]}]
     generation=0
     def tournament():
-        return min(rng.choices(population,k=3),key=lambda x:x[0])[1]
-    while time.monotonic()<deadline and generation<250:
-        next_pop=[best]
-        while len(next_pop)<18 and time.monotonic()<deadline:
+        return min(rng.choices(population,k=config["tournament"]),key=lambda x:x[0])[1]
+    while time.monotonic()<deadline and generation<config["generations"]:
+        elites=max(1,int(config["population"]*config["elite_fraction"]))
+        next_pop=sorted(population,key=lambda x:x[0])[:elites]
+        while len(next_pop)<config["population"] and time.monotonic()<deadline:
             a,b=tournament(),tournament()
-            split=rng.randrange(len(genes)+1)
+            split=rng.randrange(len(genes)+1) if rng.random()<config["crossover"] else len(genes)
             child=a[:split]+b[split:]
             for i in range(len(child)):
-                if rng.random()<0.06:
-                    child[i]=None
+                if rng.random()<config["mutation"]:
+                    domain=p.domains[genes[i]]
+                    child[i]=rng.choice(domain) if domain else None
+            if len(child)>1 and rng.random()<config["mutation"]:
+                i,j=rng.sample(range(len(child)),2)
+                if genes[i]==genes[j]:
+                    child[i],child[j]=child[j],child[i]
             candidate=repair(child)
             if memetic:
                 alternative=repair(candidate[1],True)
@@ -168,14 +209,61 @@ def run(data,mode,algorithm,seconds=10,seed=42,pinned=(),reference=(),weekly_ref
         return evolution(problem,max(0.01,budget),seed,algorithm=="Memetic")
     if mode=="adjusted":
         week=Problem(data,"weekly")
-        weekly,status,_=weekly_reference if weekly_reference is not None else solve(week,seconds*0.3)
+        weekly,status,_=weekly_reference if weekly_reference is not None else solve(week,seconds*0.55)
         if status in ("FEASIBLE","OPTIMAL","HEURISTIC_FEASIBLE"):
             for c in weekly:
                 preferences[c.req].add((date.fromisoformat(c.day).weekday(),c.start,c.room,c.team))
     p=Problem(data,mode,pinned,preferences,reference)
+    if mode=="adjusted" and not p.enforce_semester_hours:
+        if p.errors or status not in ("FEASIBLE","OPTIMAL","HEURISTIC_FEASIBLE"):
+            metrics=validate(p,[dict(s) for s in pinned],complete=False)
+            metrics.update(changes=[],weekly_preferences={},native_status="PRECHECK_FAILED" if p.errors else status,seed=seed,algorithm=algorithm,
+                           seconds=round(time.perf_counter()-start,4),cpu_seconds=round(time.process_time()-cpu,4),convergence=[])
+            return [],metrics
+        occupancy=Occupancy(p)
+        chosen=[]
+        for s in pinned:
+            c=p.lookup.get(session_key(s))
+            if c and occupancy.fits(c):
+                chosen.append(c)
+                occupancy.add(c)
+        protected_ids={s["session_id"] for s in pinned}
+        if reference:
+            for s in reference:
+                if s["session_id"] in protected_ids:
+                    continue
+                c=p.lookup.get(session_key(s))
+                if c and occupancy.fits(c):
+                    chosen.append(c)
+                    occupancy.add(c)
+        else:
+            for rid in sorted(p.target,key=lambda r:len(p.domains[r])/max(1,p.target[r])):
+                pref_set=preferences.get(rid)
+                if not pref_set:
+                    continue
+                for c in sorted(p.domains[rid],key=lambda x:(x.day,x.start)):
+                    pat=p.calendar.pattern(date.fromisoformat(c.day),p.reqs[rid]["section_id"])[1]
+                    if (pat,c.start,c.room,c.team) in pref_set and occupancy.fits(c):
+                        chosen.append(c)
+                        occupancy.add(c)
+        sessions=materialize(p,chosen)
+        changes=[]
+        if reference:
+            before={s["session_id"]:s for s in reference}
+            for s in sessions:
+                old=before.pop(s["session_id"],None)
+                if not old or session_key(old)!=session_key(s):
+                    changes.append({"session":s["session_id"],"before":old,"after":s.copy()})
+                    s["recovery"]=True
+            changes.extend({"session":sid,"before":old,"after":None} for sid,old in before.items())
+        metrics=validate(p,sessions)
+        metrics.update(changes=changes,weekly_preferences={k:[list(v[:3])+[list(v[3])] for v in sorted(values)] for k,values in preferences.items()},
+                       native_status=status,seed=seed,algorithm=algorithm,seconds=round(time.perf_counter()-start,4),
+                       cpu_seconds=round(time.process_time()-cpu,4),convergence=[])
+        return sessions,metrics
     protected_ids={s["session_id"] for s in pinned}
     existing=[s for s in reference if s["session_id"] not in protected_ids and session_key(s) in p.lookup]
-    if existing:
+    if existing or (mode=="adjusted" and preferences and not reference):
         occupancy=Occupancy(p)
         preserved=list(pinned)
         used=Counter(s["requirement_id"] for s in pinned)
@@ -183,14 +271,36 @@ def run(data,mode,algorithm,seconds=10,seed=42,pinned=(),reference=(),weekly_ref
             c=p.lookup.get(session_key(s))
             if c:
                 occupancy.add(c)
-        for s in existing:
-            c=p.lookup[session_key(s)]
-            if used[c.req]<p.target[c.req] and occupancy.fits(c):
-                preserved.append(s)
-                occupancy.add(c)
-                used[c.req]+=1
+        if existing:
+            for s in existing:
+                c=p.lookup[session_key(s)]
+                if used[c.req]<p.target[c.req] and occupancy.fits(c):
+                    preserved.append(s)
+                    occupancy.add(c)
+                    used[c.req]+=1
+        else:
+            # Expand the solved weekly pattern across valid semester dates first, leaving only blocked/missing slots to recover.
+            nums=Counter()
+            used_ids={s["session_id"] for s in preserved}
+            for rid in sorted(p.target,key=lambda r:len(p.domains[r])/p.target[r]):
+                pref_set=preferences.get(rid)
+                if not pref_set:
+                    continue
+                for c in sorted(p.domains[rid],key=lambda x:(x.day,x.start)):
+                    if used[rid]>=p.target[rid]:
+                        break
+                    pat=p.calendar.pattern(date.fromisoformat(c.day),p.reqs[rid]["section_id"])[1]
+                    if (pat,c.start,c.room,c.team) in pref_set and occupancy.fits(c):
+                        nums[rid]+=1
+                        while f"{rid}.{nums[rid]}" in used_ids:
+                            nums[rid]+=1
+                        s=c.session(nums[rid])
+                        used_ids.add(s["session_id"])
+                        preserved.append(s)
+                        occupancy.add(c)
+                        used[rid]+=1
         preferred=Problem(data,mode,preserved,preferences,reference)
-        choices,status,trace=solve(preferred,max(0.01,(seconds-(time.perf_counter()-start))*.55))
+        choices,status,trace=solve(preferred,max(0.01,(seconds-(time.perf_counter()-start))*.85))
         if status in ("OPTIMAL","FEASIBLE","HEURISTIC_FEASIBLE"):
             p=preferred
         else:

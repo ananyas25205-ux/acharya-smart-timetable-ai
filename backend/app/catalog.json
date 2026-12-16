@@ -1,17 +1,855 @@
 {
-"academic-terms":{"title":"Academic semesters","sheet":"Academic_Terms","fields":[{"name":"academic_term_id","type":"id"},{"name":"academic_year","type":"text"},{"name":"designation","type":"enum","default":"Odd","options":["Odd","Even"]},{"name":"commencement","type":"date"},{"name":"first_day","type":"date"},{"name":"last_day","type":"date","optional":true},{"name":"teaching_cutoff","type":"date","optional":true},{"name":"end_date","type":"date"},{"name":"status","type":"enum","default":"Draft","options":["Draft","Active","Archived"]}],"table":"academic_terms","pk":"academic_term_id"},
-"faculty":{"title":"Faculty","sheet":"Faculty","fields":[{"name":"faculty_id","type":"id"},{"name":"faculty_name","type":"text"},{"name":"employee_id","type":"text","optional":true},{"name":"department_code","type":"text","default":"CSE"},{"name":"designation","type":"text","optional":true},{"name":"email","type":"email","optional":true},{"name":"max_daily_minutes","type":"positive","optional":true},{"name":"max_weekly_minutes","type":"positive","optional":true},{"name":"preferred_daily_minutes","type":"positive","optional":true},{"name":"status","type":"enum","default":"Active","options":["Active","Archived"]}],"table":"faculty","pk":"faculty_id"},
-"rooms":{"title":"Classrooms and laboratories","sheet":"Rooms_and_Labs","fields":[{"name":"room_id","type":"id"},{"name":"room_name","type":"text"},{"name":"room_type","type":"enum","default":"Classroom","options":["Classroom","Laboratory","Seminar","Studio","Other"]},{"name":"department_code","type":"text","default":"CSE"},{"name":"capacity","type":"positive"},{"name":"building","type":"text","optional":true},{"name":"floor","type":"text","optional":true},{"name":"shared_resource","type":"bool","default":false},{"name":"equipment","type":"list","optional":true},{"name":"status","type":"enum","default":"Active","options":["Active","Archived"]}],"table":"rooms","pk":"room_id"},
-"sections":{"title":"Sections","sheet":"Sections","fields":[{"name":"section_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"department_code","type":"text","default":"CSE"},{"name":"semester_number","type":"positive"},{"name":"section_name","type":"text"},{"name":"student_strength","type":"positive"},{"name":"preferred_room_id","type":"ref","optional":true,"ref":"rooms"},{"name":"class_incharge_id","type":"ref","optional":true,"ref":"faculty"},{"name":"status","type":"enum","default":"Active","options":["Active","Archived"]}],"table":"sections","pk":"section_id"},
-"subjects":{"title":"Subjects","sheet":"Subjects","fields":[{"name":"subject_code","type":"id"},{"name":"subject_name","type":"text"},{"name":"department_code","type":"text","default":"CSE"},{"name":"semester_number","type":"positive"},{"name":"subject_type","type":"enum","default":"Theory","options":["Theory","Laboratory","Tutorial","Elective","Project","Seminar","Placement","Mandatory","Non-credit"]},{"name":"credits","type":"nonnegative","optional":true},{"name":"status","type":"enum","default":"Active","options":["Active","Archived"]}],"table":"subjects","pk":"subject_code"},
-"student-groups":{"title":"Laboratory batches","sheet":"Lab_Batches","fields":[{"name":"group_id","type":"id"},{"name":"section_id","type":"ref","ref":"sections"},{"name":"batch_name","type":"text"},{"name":"batch_strength","type":"positive"},{"name":"group_type","type":"enum","default":"Partition","options":["Partition","Elective"]},{"name":"partition_id","type":"text"}],"table":"student_groups","pk":"group_id"},
-"group-conflicts":{"title":"Group overlaps","sheet":"Group_Conflicts","fields":[{"name":"conflict_id","type":"id"},{"name":"group_id","type":"ref","ref":"student-groups"},{"name":"conflicted_group_id","type":"ref","ref":"student-groups"}],"table":"group_conflicts","pk":"conflict_id"},
-"teaching-requirements":{"title":"Teaching requirements","sheet":"Teaching_Requirements","fields":[{"name":"requirement_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"subject_code","type":"ref","ref":"subjects"},{"name":"section_id","type":"ref","ref":"sections"},{"name":"student_group_id","type":"ref","optional":true,"ref":"student-groups"},{"name":"session_type","type":"enum","default":"Theory","options":["Theory","Laboratory","Tutorial","Other"]},{"name":"sessions_per_week","type":"positive"},{"name":"session_duration_minutes","type":"positive"},{"name":"semester_required_minutes","type":"positive"},{"name":"required_room_type","type":"enum","default":"Classroom","options":["Classroom","Laboratory","Seminar","Studio","Other"]},{"name":"max_sessions_per_day","type":"positive","optional":true},{"name":"daily_limit_mandatory","type":"bool","default":true},{"name":"required_equipment","type":"list","optional":true},{"name":"min_teaching_days","type":"positive","optional":true}],"table":"teaching_requirements","pk":"requirement_id"},
-"faculty-allocations":{"title":"Faculty allocation","sheet":"Faculty_Allocation","fields":[{"name":"allocation_id","type":"id"},{"name":"requirement_id","type":"ref","ref":"teaching-requirements"},{"name":"faculty_id","type":"ref","ref":"faculty"},{"name":"assignment_role","type":"enum","default":"Primary","options":["Primary","Team","Alternative"]},{"name":"effective_start_date","type":"date","optional":true},{"name":"effective_end_date","type":"date","optional":true},{"name":"status","type":"enum","default":"Active","options":["Active","Archived"]}],"table":"faculty_allocations","pk":"allocation_id"},
-"working-days":{"title":"Working days","sheet":"Working_Days","fields":[{"name":"rule_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"weekday","type":"weekday"},{"name":"pattern","type":"enum","default":"Weekly","options":["Weekly","Alternate"]},{"name":"reference_date","type":"date","optional":true},{"name":"timing_template_id","type":"text","default":"Standard"}],"table":"working_days","pk":"rule_id"},
-"period-timings":{"title":"Period timings","sheet":"Period_Timings","fields":[{"name":"period_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"timing_template_id","type":"text","default":"Standard"},{"name":"period_name","type":"text"},{"name":"start_time","type":"time"},{"name":"end_time","type":"time"},{"name":"teaching_allowed","type":"bool","default":true}],"table":"period_timings","pk":"period_id"},
-"day-overrides":{"title":"Special working days","sheet":"Special_Working_Days","fields":[{"name":"override_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"date","type":"date"},{"name":"is_working_day","type":"bool","default":true},{"name":"timing_template_id","type":"text","default":"Standard"},{"name":"follows_weekday_pattern","type":"weekday"},{"name":"affected_section_ids","type":"list"},{"name":"reason","type":"text"}],"table":"day_overrides","pk":"override_id"},
-"calendar/events":{"title":"Academic events","sheet":"Calendar_Events","fields":[{"name":"event_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"event_name","type":"text"},{"name":"category","type":"enum","default":"Holiday","options":["Holiday","Examination","College-event","Faculty-leave","Room-closure","External-reservation"]},{"name":"start_date","type":"date"},{"name":"end_date","type":"date"},{"name":"all_day","type":"bool","default":true},{"name":"start_time","type":"time","optional":true},{"name":"end_time","type":"time","optional":true},{"name":"affected_section_ids","type":"list","optional":true},{"name":"affected_faculty_ids","type":"list","optional":true},{"name":"reserved_room_ids","type":"list","optional":true},{"name":"blocks_regular_classes","type":"bool","default":true},{"name":"approval","type":"enum","default":"Draft","options":["Draft","Approved"]},{"name":"source_reference","type":"text","optional":true},{"name":"remarks","type":"text","optional":true}],"table":"calendar_events","pk":"event_id"},
-"faculty-availability":{"title":"Faculty availability","sheet":"Faculty_Availability","fields":[{"name":"availability_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"faculty_id","type":"ref","ref":"faculty"},{"name":"weekday","type":"weekday","optional":true},{"name":"specific_date","type":"date","optional":true},{"name":"effective_start_date","type":"date","optional":true},{"name":"effective_end_date","type":"date","optional":true},{"name":"start_time","type":"time"},{"name":"end_time","type":"time"},{"name":"availability_type","type":"enum","default":"UNAVAILABLE","options":["UNAVAILABLE","PREFERRED","AVOID","AVAILABLE"]},{"name":"remarks","type":"text","optional":true}],"table":"faculty_availability","pk":"availability_id"},
-"fixed-sessions":{"title":"Fixed sessions","sheet":"Fixed_Sessions","table":"fixed_sessions","pk":"fixed_id","fields":[{"name":"fixed_id","type":"id"},{"name":"academic_term_id","type":"ref","ref":"academic-terms"},{"name":"requirement_id","type":"ref","ref":"teaching-requirements"},{"name":"mode","type":"enum","options":["Dated","Weekly"],"default":"Dated"},{"name":"specific_date","type":"date","optional":true},{"name":"weekday","type":"weekday","optional":true},{"name":"start_time","type":"time"},{"name":"room_id","type":"ref","ref":"rooms"},{"name":"faculty_ids","type":"list"}]}
+  "academic-terms": {
+    "title": "Academic semesters",
+    "sheet": "Academic_Terms",
+    "fields": [
+      {
+        "name": "academic_term_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_year",
+        "type": "text"
+      },
+      {
+        "name": "designation",
+        "type": "enum",
+        "default": "Odd",
+        "options": [
+          "Odd",
+          "Even"
+        ]
+      },
+      {
+        "name": "commencement",
+        "type": "date"
+      },
+      {
+        "name": "first_day",
+        "type": "date"
+      },
+      {
+        "name": "last_day",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "teaching_cutoff",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "end_date",
+        "type": "date"
+      },
+      {
+        "name": "status",
+        "type": "enum",
+        "default": "Draft",
+        "options": [
+          "Draft",
+          "Active",
+          "Archived"
+        ]
+      }
+    ],
+    "table": "academic_terms",
+    "pk": "academic_term_id"
+  },
+  "faculty": {
+    "title": "Faculty",
+    "sheet": "Faculty",
+    "fields": [
+      {
+        "name": "faculty_id",
+        "type": "id"
+      },
+      {
+        "name": "faculty_name",
+        "type": "text"
+      },
+      {
+        "name": "employee_id",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "department_code",
+        "type": "text",
+        "default": "CSE"
+      },
+      {
+        "name": "designation",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "optional": true
+      },
+      {
+        "name": "max_daily_minutes",
+        "type": "positive",
+        "optional": true
+      },
+      {
+        "name": "max_weekly_minutes",
+        "type": "positive",
+        "optional": true
+      },
+      {
+        "name": "preferred_daily_minutes",
+        "type": "positive",
+        "optional": true
+      },
+      {
+        "name": "qualified_subjects",
+        "type": "list",
+        "default": []
+      },
+      {
+        "name": "status",
+        "type": "enum",
+        "default": "Active",
+        "options": [
+          "Active",
+          "Archived"
+        ]
+      }
+    ],
+    "table": "faculty",
+    "pk": "faculty_id"
+  },
+  "rooms": {
+    "title": "Classrooms and laboratories",
+    "sheet": "Rooms_and_Labs",
+    "fields": [
+      {
+        "name": "room_id",
+        "type": "id"
+      },
+      {
+        "name": "room_name",
+        "type": "text"
+      },
+      {
+        "name": "room_type",
+        "type": "enum",
+        "default": "Classroom",
+        "options": [
+          "Classroom",
+          "Laboratory",
+          "Seminar",
+          "Studio",
+          "Other"
+        ]
+      },
+      {
+        "name": "department_code",
+        "type": "text",
+        "default": "CSE"
+      },
+      {
+        "name": "capacity",
+        "type": "positive"
+      },
+      {
+        "name": "building",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "floor",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "shared_resource",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "equipment",
+        "type": "list",
+        "optional": true
+      },
+      {
+        "name": "status",
+        "type": "enum",
+        "default": "Active",
+        "options": [
+          "Active",
+          "Archived"
+        ]
+      }
+    ],
+    "table": "rooms",
+    "pk": "room_id"
+  },
+  "sections": {
+    "title": "Sections",
+    "sheet": "Sections",
+    "fields": [
+      {
+        "name": "section_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "department_code",
+        "type": "text",
+        "default": "CSE"
+      },
+      {
+        "name": "semester_number",
+        "type": "positive"
+      },
+      {
+        "name": "section_name",
+        "type": "text"
+      },
+      {
+        "name": "student_strength",
+        "type": "positive"
+      },
+      {
+        "name": "preferred_room_id",
+        "type": "ref",
+        "optional": true,
+        "ref": "rooms"
+      },
+      {
+        "name": "class_incharge_id",
+        "type": "ref",
+        "optional": true,
+        "ref": "faculty"
+      },
+      {
+        "name": "status",
+        "type": "enum",
+        "default": "Active",
+        "options": [
+          "Active",
+          "Archived"
+        ]
+      }
+    ],
+    "table": "sections",
+    "pk": "section_id"
+  },
+  "subjects": {
+    "title": "Subjects",
+    "sheet": "Subjects",
+    "fields": [
+      {
+        "name": "subject_code",
+        "type": "id"
+      },
+      {
+        "name": "subject_name",
+        "type": "text"
+      },
+      {
+        "name": "department_code",
+        "type": "text",
+        "default": "CSE"
+      },
+      {
+        "name": "semester_number",
+        "type": "positive"
+      },
+      {
+        "name": "subject_type",
+        "type": "enum",
+        "default": "Theory",
+        "options": [
+          "Theory",
+          "Laboratory",
+          "Tutorial",
+          "Elective",
+          "Project",
+          "Seminar",
+          "Placement",
+          "Mandatory",
+          "Non-credit",
+          "NSS"
+        ]
+      },
+      {
+        "name": "credits",
+        "type": "nonnegative",
+        "optional": true
+      },
+      {
+        "name": "status",
+        "type": "enum",
+        "default": "Active",
+        "options": [
+          "Active",
+          "Archived"
+        ]
+      }
+    ],
+    "table": "subjects",
+    "pk": "subject_code"
+  },
+  "student-groups": {
+    "title": "Laboratory batches",
+    "sheet": "Lab_Batches",
+    "fields": [
+      {
+        "name": "group_id",
+        "type": "id"
+      },
+      {
+        "name": "section_id",
+        "type": "ref",
+        "ref": "sections"
+      },
+      {
+        "name": "batch_name",
+        "type": "text"
+      },
+      {
+        "name": "batch_strength",
+        "type": "positive"
+      },
+      {
+        "name": "group_type",
+        "type": "enum",
+        "default": "Partition",
+        "options": [
+          "Partition",
+          "Elective"
+        ]
+      },
+      {
+        "name": "partition_id",
+        "type": "text"
+      }
+    ],
+    "table": "student_groups",
+    "pk": "group_id"
+  },
+  "group-conflicts": {
+    "title": "Group overlaps",
+    "sheet": "Group_Conflicts",
+    "fields": [
+      {
+        "name": "conflict_id",
+        "type": "id"
+      },
+      {
+        "name": "group_id",
+        "type": "ref",
+        "ref": "student-groups"
+      },
+      {
+        "name": "conflicted_group_id",
+        "type": "ref",
+        "ref": "student-groups"
+      }
+    ],
+    "table": "group_conflicts",
+    "pk": "conflict_id"
+  },
+  "teaching-requirements": {
+    "title": "Teaching requirements",
+    "sheet": "Teaching_Requirements",
+    "fields": [
+      {
+        "name": "requirement_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "subject_code",
+        "type": "ref",
+        "ref": "subjects"
+      },
+      {
+        "name": "section_id",
+        "type": "ref",
+        "ref": "sections"
+      },
+      {
+        "name": "student_group_id",
+        "type": "ref",
+        "optional": true,
+        "ref": "student-groups"
+      },
+      {
+        "name": "session_type",
+        "type": "enum",
+        "default": "Theory",
+        "options": [
+          "Theory",
+          "Laboratory",
+          "Tutorial",
+          "Other"
+        ]
+      },
+      {
+        "name": "sessions_per_week",
+        "type": "positive"
+      },
+      {
+        "name": "session_duration_minutes",
+        "type": "positive"
+      },
+      {
+        "name": "semester_required_minutes",
+        "type": "positive"
+      },
+      {
+        "name": "required_room_type",
+        "type": "enum",
+        "default": "Classroom",
+        "options": [
+          "Classroom",
+          "Laboratory",
+          "Seminar",
+          "Studio",
+          "Other"
+        ]
+      },
+      {
+        "name": "max_sessions_per_day",
+        "type": "positive",
+        "optional": true
+      },
+      {
+        "name": "daily_limit_mandatory",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "required_equipment",
+        "type": "list",
+        "optional": true
+      },
+      {
+        "name": "min_teaching_days",
+        "type": "positive",
+        "optional": true
+      }
+    ],
+    "table": "teaching_requirements",
+    "pk": "requirement_id"
+  },
+  "faculty-allocations": {
+    "title": "Faculty allocation",
+    "sheet": "Faculty_Allocation",
+    "fields": [
+      {
+        "name": "allocation_id",
+        "type": "id"
+      },
+      {
+        "name": "requirement_id",
+        "type": "ref",
+        "ref": "teaching-requirements"
+      },
+      {
+        "name": "faculty_id",
+        "type": "ref",
+        "ref": "faculty"
+      },
+      {
+        "name": "assignment_role",
+        "type": "enum",
+        "default": "Primary",
+        "options": [
+          "Primary",
+          "Team",
+          "Alternative"
+        ]
+      },
+      {
+        "name": "effective_start_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "effective_end_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "status",
+        "type": "enum",
+        "default": "Active",
+        "options": [
+          "Active",
+          "Archived"
+        ]
+      }
+    ],
+    "table": "faculty_allocations",
+    "pk": "allocation_id"
+  },
+  "working-days": {
+    "title": "Working days",
+    "sheet": "Working_Days",
+    "fields": [
+      {
+        "name": "rule_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "weekday",
+        "type": "weekday"
+      },
+      {
+        "name": "pattern",
+        "type": "enum",
+        "default": "Weekly",
+        "options": [
+          "Weekly",
+          "Alternate"
+        ]
+      },
+      {
+        "name": "reference_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "timing_template_id",
+        "type": "text",
+        "default": "Standard"
+      }
+    ],
+    "table": "working_days",
+    "pk": "rule_id"
+  },
+  "period-timings": {
+    "title": "Period timings",
+    "sheet": "Period_Timings",
+    "fields": [
+      {
+        "name": "period_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "timing_template_id",
+        "type": "text",
+        "default": "Standard"
+      },
+      {
+        "name": "period_name",
+        "type": "text"
+      },
+      {
+        "name": "start_time",
+        "type": "time"
+      },
+      {
+        "name": "end_time",
+        "type": "time"
+      },
+      {
+        "name": "teaching_allowed",
+        "type": "bool",
+        "default": true
+      }
+    ],
+    "table": "period_timings",
+    "pk": "period_id"
+  },
+  "day-overrides": {
+    "title": "Special working days",
+    "sheet": "Special_Working_Days",
+    "fields": [
+      {
+        "name": "override_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "date",
+        "type": "date"
+      },
+      {
+        "name": "is_working_day",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "timing_template_id",
+        "type": "text",
+        "default": "Standard"
+      },
+      {
+        "name": "follows_weekday_pattern",
+        "type": "weekday"
+      },
+      {
+        "name": "affected_section_ids",
+        "type": "list"
+      },
+      {
+        "name": "reason",
+        "type": "text"
+      }
+    ],
+    "table": "day_overrides",
+    "pk": "override_id"
+  },
+  "calendar/events": {
+    "title": "Academic events",
+    "sheet": "Calendar_Events",
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "event_name",
+        "type": "text"
+      },
+      {
+        "name": "category",
+        "type": "enum",
+        "default": "Holiday",
+        "options": [
+          "Holiday",
+          "Examination",
+          "College-event",
+          "Faculty-leave",
+          "Room-closure",
+          "External-reservation"
+        ]
+      },
+      {
+        "name": "start_date",
+        "type": "date"
+      },
+      {
+        "name": "end_date",
+        "type": "date"
+      },
+      {
+        "name": "all_day",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "start_time",
+        "type": "time",
+        "optional": true
+      },
+      {
+        "name": "end_time",
+        "type": "time",
+        "optional": true
+      },
+      {
+        "name": "affected_section_ids",
+        "type": "list",
+        "optional": true
+      },
+      {
+        "name": "affected_faculty_ids",
+        "type": "list",
+        "optional": true
+      },
+      {
+        "name": "reserved_room_ids",
+        "type": "list",
+        "optional": true
+      },
+      {
+        "name": "blocks_regular_classes",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "approval",
+        "type": "enum",
+        "default": "Draft",
+        "options": [
+          "Draft",
+          "Approved"
+        ]
+      },
+      {
+        "name": "source_reference",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "remarks",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "event_type",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "external_id",
+        "type": "text",
+        "optional": true
+      },
+      {
+        "name": "source_timezone",
+        "type": "text",
+        "optional": true
+      }
+    ],
+    "table": "calendar_events",
+    "pk": "event_id"
+  },
+  "faculty-availability": {
+    "title": "Faculty availability & leave",
+    "sheet": "Faculty_Availability",
+    "fields": [
+      {
+        "name": "availability_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "faculty_id",
+        "type": "ref",
+        "ref": "faculty"
+      },
+      {
+        "name": "weekday",
+        "type": "weekday",
+        "optional": true
+      },
+      {
+        "name": "specific_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "effective_start_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "effective_end_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "start_time",
+        "type": "time",
+        "optional": true
+      },
+      {
+        "name": "end_time",
+        "type": "time",
+        "optional": true
+      },
+      {
+        "name": "availability_type",
+        "type": "enum",
+        "default": "UNAVAILABLE",
+        "options": [
+          "UNAVAILABLE",
+          "PREFERRED",
+          "AVOID",
+          "AVAILABLE"
+        ]
+      },
+      {
+        "name": "remarks",
+        "type": "text",
+        "optional": true
+      }
+    ],
+    "table": "faculty_availability",
+    "pk": "availability_id"
+  },
+  "fixed-sessions": {
+    "title": "Fixed sessions",
+    "sheet": "Fixed_Sessions",
+    "table": "fixed_sessions",
+    "pk": "fixed_id",
+    "fields": [
+      {
+        "name": "fixed_id",
+        "type": "id"
+      },
+      {
+        "name": "academic_term_id",
+        "type": "ref",
+        "ref": "academic-terms"
+      },
+      {
+        "name": "requirement_id",
+        "type": "ref",
+        "ref": "teaching-requirements"
+      },
+      {
+        "name": "mode",
+        "type": "enum",
+        "options": [
+          "Dated",
+          "Weekly"
+        ],
+        "default": "Dated"
+      },
+      {
+        "name": "specific_date",
+        "type": "date",
+        "optional": true
+      },
+      {
+        "name": "weekday",
+        "type": "weekday",
+        "optional": true
+      },
+      {
+        "name": "start_time",
+        "type": "time"
+      },
+      {
+        "name": "room_id",
+        "type": "ref",
+        "ref": "rooms"
+      },
+      {
+        "name": "faculty_ids",
+        "type": "list"
+      }
+    ]
+  }
 }

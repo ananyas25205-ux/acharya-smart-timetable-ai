@@ -1,5 +1,7 @@
 """Reproducible same-input comparison using the fictional four-section dataset."""
 import json
+import os
+from pathlib import Path
 import platform
 import statistics
 import threading
@@ -34,11 +36,13 @@ def benchmark():
                 runs.append({"mode":mode,"seed":seed,"algorithm":algo,"wall_s":m["seconds"],"cpu_s":m["cpu_seconds"],
                     "peak_process_mib":round(peak[0]/2**20,1),"status":m["native_status"],"valid":m["valid"],
                     "hard":m["hard_violations"],"penalty":m["soft_penalty"],"scheduled":m["scheduled_sessions"]})
-    doc=ROOT/"docs"
+    doc=Path(os.getenv("BENCHMARK_DIR",str(ROOT/"docs")))
+    doc.mkdir(parents=True,exist_ok=True)
+    limits={name:Path("/sys/fs/cgroup",name).read_text().strip() for name in ("cpu.max","memory.max") if Path("/sys/fs/cgroup",name).is_file()}
     (doc/"benchmark.json").write_text(json.dumps({"platform":platform.platform(),"cpu":platform.processor(),"logical_cpus":psutil.cpu_count(),
-        "host_ram_gib":round(psutil.virtual_memory().total/2**30,1),"snapshot":fingerprint(data),"runs":runs},indent=2),encoding="utf-8")
+        "host_ram_gib":round(psutil.virtual_memory().total/2**30,1),"container_limits":limits,"snapshot":fingerprint(data),"runs":runs},indent=2),encoding="utf-8")
     lines=["# Measured solver performance","",platform.platform()+" · "+platform.processor(),
-        "","Four synthetic sections, twelve requirements, three seeds per method and a three-second search budget per run. Wall time includes model construction. Peak resident memory samples include the interpreter and loaded libraries. Runs were sequential on the developer machine.","",
+        "",f"Container limits: {limits}" if limits else "Native Windows process.","","Four synthetic sections, twelve requirements, three seeds per method and a three-second search budget per run. Wall time includes model construction. Peak resident memory samples include the interpreter and loaded libraries. Runs were sequential on the developer machine.","",
         "| Mode | Solver | Valid runs | Wall mean / median (s) | Penalty best / worst | Wall SD (s) | Peak MiB |","|---|---|---:|---:|---:|---:|---:|"]
     for mode in ("weekly","adjusted"):
         for a in ("CP-SAT","Genetic","Memetic"):

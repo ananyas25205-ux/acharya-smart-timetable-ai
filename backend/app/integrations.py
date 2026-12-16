@@ -15,14 +15,15 @@ from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from icalendar import Calendar
+import recurring_ical_events
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from app.auth import identity,digest
+from app.auth import require_roles,digest
 from app.db import engine,tables,settings,identifier,audit,serialize_writes
 from app.jobs import one,entries
 from app.records import normalize,get_record
 
-api=APIRouter(prefix="/integrations",dependencies=[Depends(identity)])
+api=APIRouter(prefix="/integrations",dependencies=[Depends(require_roles("admin"))])
 SCOPES=["https://www.googleapis.com/auth/calendar.calendarlist.readonly","https://www.googleapis.com/auth/calendar.events.owned"]
 
 
@@ -44,14 +45,14 @@ def connection(c,user):
 
 
 @api.get("/google/status")
-def status(user=Depends(identity)):
+def status(user=Depends(require_roles("admin"))):
     with engine.connect() as c:
         r=connection(c,user["username"])
         return {"configured":bool(configured()),"connected":bool(r and r["encrypted_token"]),"last_sync":r["last_sync"] if r else None}
 
 
 @api.post("/google/connect")
-def connect(user=Depends(identity)):
+def connect(user=Depends(require_roles("admin"))):
     f=flow()
     url,state=f.authorization_url(access_type="offline",prompt="consent")
     t=tables()["calendar_connections"]
@@ -62,7 +63,7 @@ def connect(user=Depends(identity)):
 
 
 @api.get("/google/callback")
-def callback(state:str,code:str,user=Depends(identity)):
+def callback(state:str,code:str,user=Depends(require_roles("admin"))):
     t=tables()["calendar_connections"]
     with engine.begin() as c:
         serialize_writes(c)
@@ -94,7 +95,7 @@ def service(c,user):
 
 
 @api.get("/google/calendars")
-def calendars(user=Depends(identity)):
+def calendars(user=Depends(require_roles("admin"))):
     with engine.begin() as c:
         client=service(c,user["username"])
         items=[]
@@ -131,7 +132,7 @@ def import_preview(c,raw,term,section,owner,source):
         rid="EXT-"+digest(source+term+str(uid))[:32]
         record=normalize("calendar/events",dict(event_id=rid,academic_term_id=term,event_name=title,category="College-event",
             start_date=first,end_date=last,all_day=all_day,start_time=None if all_day else start.strftime("%H:%M"),end_time=None if all_day else end.strftime("%H:%M"),
-            affected_section_ids=[section],approval="Draft",source_reference=source))
+            affected_section_ids=[section],approval="Draft",source_reference=source,external_id=str(uid)[:500],source_timezone=str(timezone_local)))
         records.append({"sheet":"Calendar_Events","row":len(records)+2,"key":"calendar/events","data":record})
         if len(records)>5000:
             raise ValueError("Limit calendar imports to 5,000 events.")
@@ -141,23 +142,34 @@ def import_preview(c,raw,term,section,owner,source):
 
 
 @api.post("/ics/import")
-async def import_ics(term:str,section:str,file:UploadFile=File(...),user=Depends(identity)):
+async def import_ics(term:str,section:str,file:UploadFile=File(...),user=Depends(require_roles("admin"))):
     buf=await file.read(2_000_001)
     if len(buf)>2_000_000:
         raise ValueError("ICS upload exceeds two MB.")
-    raw=[]
-    for e in Calendar.from_ical(buf).walk("VEVENT"):
-        if e.get("RRULE") or e.get("RDATE") or e.get("RECURRENCE-ID"):
-            raise ValueError("For ICS imports, expand recurrences into dated events first.")
-        if "DTSTART" not in e or "DTEND" not in e or "UID" not in e:
-            raise ValueError("Calendar events require UID, DTSTART and DTEND.")
-        raw.append((e["UID"],str(e.get("SUMMARY","Academic event")),e.decoded("DTSTART"),e.decoded("DTEND")))
     with engine.begin() as c:
+        academic=get_record(c,"academic-terms",term)
+        if not academic:
+            raise ValueError("Unknown academic semester.")
+        source=Calendar.from_ical(buf)
+        for event in source.walk("VEVENT"):
+            if "UID" not in event or "DTSTART" not in event:
+                raise ValueError("Calendar entries require a UID and start time.")
+        lower=date.fromisoformat(academic["commencement"])
+        upper=date.fromisoformat(academic["end_date"])+timedelta(days=1)
+        pages=recurring_ical_events.of(source).paginate(100,start=lower,end=upper)
+        raw=[]
+        for page in pages:
+            for e in page:
+                rid=str(e.get("UID"))+"/"+str(e.decoded("RECURRENCE-ID") if e.get("RECURRENCE-ID") else "")
+                if str(e.get("STATUS",""))!="CANCELLED":
+                    raw.append((rid,str(e.get("SUMMARY","Academic event")),e.decoded("DTSTART"),e.decoded("DTEND")))
+                if len(raw)>5000:
+                    raise ValueError("Select a calendar containing at most 5,000 occurrences in this term.")
         return import_preview(c,raw,term,section,user["username"],"ICS")
 
 
 @api.post("/google/import")
-def import_google(term:str,section:str,calendar_id:str,user=Depends(identity)):
+def import_google(term:str,section:str,calendar_id:str,user=Depends(require_roles("admin"))):
     with engine.begin() as c:
         client=service(c,user["username"])
         a=get_record(c,"academic-terms",term)
@@ -183,7 +195,7 @@ def import_google(term:str,section:str,calendar_id:str,user=Depends(identity)):
 
 
 @api.post("/google/sync")
-def sync(version_id:str,calendar_id:str,user=Depends(identity)):
+def sync(version_id:str,calendar_id:str,user=Depends(require_roles("admin"))):
     owner=user["username"]
     with engine.begin() as c:
         serialize_writes(c)
@@ -224,7 +236,7 @@ def sync(version_id:str,calendar_id:str,user=Depends(identity)):
 
 
 @api.post("/google/disconnect")
-def disconnect(user=Depends(identity)):
+def disconnect(user=Depends(require_roles("admin"))):
     with engine.begin() as c:
         t=tables()["calendar_connections"]
         c.execute(t.delete().where(t.c.owner==user["username"]))

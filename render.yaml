@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: acharya-smart-timetable-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: RUN_EMBEDDED_WORKER
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true

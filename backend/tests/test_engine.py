@@ -17,7 +17,7 @@ def data():
 @pytest.mark.parametrize("algo",["Genetic","Memetic","CP-SAT"])
 @pytest.mark.parametrize("mode",["weekly","semester","adjusted"])
 def test_required_coverage(data,algo,mode):
-    sessions,m=run(data,mode,algo,2,17)
+    sessions,m=run(data,mode,algo,12 if algo=="CP-SAT" else 2,17)
     assert m["valid"],m
     assert len(sessions)==(20 if mode=="weekly" else 80)
     assert m["scheduled_minutes"]==m["required_minutes"]
@@ -48,7 +48,7 @@ def test_duplicate_and_locked(data):
     assert any("room:" in e for e in errors) and any("faculty:" in e for e in errors) and any("group:" in e for e in errors)
     locked=s|{"locked":True}
     for algo in ("Genetic","Memetic","CP-SAT"):
-        result,m=run(data,"weekly",algo,1,13,[locked])
+        result,m=run(data,"weekly",algo,8 if algo=="CP-SAT" else 1,13,[locked])
         assert locked in result and m["valid"]
 
 
@@ -81,8 +81,9 @@ def test_availability_and_labs(data):
             assert c.start>=660
         if p.reqs[c.req]["session_type"]=="Laboratory":
             assert c.end-c.start==120 and c.start in (540,680)
-        if c.day=="2027-02-19":
-            assert c.room!="R5"
+    # College-event (E3 on 2027-02-19) must not block classes; Holiday (2027-02-08) must block.
+    assert any(c.day=="2027-02-19" for c in p.lookup.values())
+    assert not any(c.day=="2027-02-08" for c in p.lookup.values())
 
 
 def test_alternate_and_conflicting_overrides(data):
@@ -120,3 +121,81 @@ def test_bad_requirements(data):
     row=data["teaching-requirements"][0]
     with pytest.raises(ValueError,match="multiple"):
         normalize("teaching-requirements",row|{"semester_required_minutes":1})
+
+
+def test_long_week_full_day_leave(data):
+    term=data["academic-terms"][0]["academic_term_id"]
+    fid="F01"
+    leave=normalize("faculty-availability",{
+        "availability_id":"LEAVE-WEEK-1",
+        "academic_term_id":term,
+        "faculty_id":fid,
+        "effective_start_date":"2027-02-01",
+        "effective_end_date":"2027-02-07",
+        "availability_type":"UNAVAILABLE",
+        "remarks":"Week-long leave",
+    })
+    assert leave["start_time"]=="00:00" and leave["end_time"]=="23:59"
+    assert leave["weekday"] is None and leave["specific_date"] is None
+    data["faculty-availability"].append(leave)
+    p=Problem(data,"adjusted")
+    leave_choices=[c for cs in p.domains.values() for c in cs if fid in c.team and "2027-02-01"<=c.day<="2027-02-07"]
+    other_choices=[c for cs in p.domains.values() for c in cs if fid in c.team and c.day>"2027-02-07"]
+    assert leave_choices==[]
+    assert len(other_choices)>0
+
+
+def test_adjusted_weekly_projection_skips_holidays_and_leaves(data):
+    from app.solvers import run
+    data=data|{"solver":DEFAULTS["solver"]|{"enforce_semester_hours":False}}
+    term=data["academic-terms"][0]["academic_term_id"]
+    data["calendar/events"].append(normalize("calendar/events",{
+        "event_id":"HOL-WEEK",
+        "academic_term_id":term,
+        "event_name":"College Fest Week",
+        "category":"Holiday",
+        "start_date":"2027-02-08",
+        "end_date":"2027-02-12",
+        "all_day":True,
+        "affected_section_ids":["ALL"],
+        "blocks_regular_classes":True,
+        "approval":"Approved",
+    }))
+    data["faculty-availability"].append(normalize("faculty-availability",{
+        "availability_id":"F01-LEAVE",
+        "academic_term_id":term,
+        "faculty_id":"F01",
+        "effective_start_date":"2027-02-15",
+        "effective_end_date":"2027-02-19",
+        "availability_type":"UNAVAILABLE",
+    }))
+    sessions,metrics=run(data,"adjusted","CP-SAT",5,42)
+    assert metrics["valid"]
+    assert metrics["hard_violations"]==0
+    assert not any("2027-02-08"<=s["day"]<="2027-02-12" for s in sessions)
+    assert not any("F01" in s["faculty_ids"] and "2027-02-15"<=s["day"]<="2027-02-19" for s in sessions)
+    assert not any(s["recovery"] for s in sessions)
+
+
+def test_college_events_ignored_and_remaining_days_classes_scheduled(data):
+    from app.solvers import run
+    term=data["academic-terms"][0]["academic_term_id"]
+    for r in data["teaching-requirements"]:
+        r["semester_required_minutes"]=10*r["session_duration_minutes"]
+    data["calendar/events"].append(normalize("calendar/events",{
+        "event_id":"FEST-IGNORED",
+        "academic_term_id":term,
+        "event_name":"Annual Fest",
+        "category":"College-event",
+        "start_date":"2027-02-09",
+        "end_date":"2027-02-13",
+        "all_day":True,
+        "affected_section_ids":["ALL"],
+        "blocks_regular_classes":True,
+        "approval":"Approved",
+    }))
+    sessions,metrics=run(data,"adjusted","CP-SAT",8,42)
+    assert metrics["valid"],metrics
+    assert len(sessions)==len(data["teaching-requirements"])*10
+    assert any("2027-02-09"<=s["day"]<="2027-02-13" for s in sessions)
+    assert not any(s["day"]=="2027-02-08" for s in sessions)

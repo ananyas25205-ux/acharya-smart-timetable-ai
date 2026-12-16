@@ -27,7 +27,7 @@ services:
     restart: "no"
     command: ["alembic","upgrade","head"]
     depends_on: {db: {condition: service_healthy}}
-    networks: [data]
+    networks: [data, web]
   backend:
     <<: *app
     volumes: [backups:/var/backups/acharya]
@@ -41,7 +41,7 @@ services:
   worker:
     <<: *app
     command: ["python","-m","app.worker"]
-    networks: [data]
+    networks: [data, web]
     depends_on: {migrate: {condition: service_completed_successfully}}
   frontend:
     build: ./frontend

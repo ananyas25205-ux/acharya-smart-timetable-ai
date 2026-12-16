@@ -1,0 +1,45 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: acharya
+          POSTGRES_USER: acharya
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: development
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_USER: acharya
+      POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_DB: acharya
+      RUN_DATABASE_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: pip install -r backend/requirements.txt
+      - working-directory: backend
+        run: |
+          alembic upgrade head
+          python -m app.scripts.seed_demo
+          python -m app.scripts.local_admin
+          python -m pytest -q
+      - working-directory: frontend
+        run: npm ci && npm run build && npm audit
+      - working-directory: backend
+        run: |
+          python -m uvicorn app.main:app --port 8083 > /tmp/acharya-api.log 2>&1 &
+          python -m app.worker > /tmp/acharya-worker.log 2>&1 &
+      - working-directory: frontend
+        run: |
+          npm run dev > /tmp/acharya-web.log 2>&1 &
+          npx playwright install --with-deps chrome
+          npm run e2e

@@ -39,12 +39,15 @@ class Problem:
         self.reference_keys={session_key(s) for s in reference}
         self.reference_requirements={s["requirement_id"] for s in reference}
         self.mode=mode
+        self.include_rooms=bool(data.get("solver",{}).get("include_rooms_in_generation",True))
+        self.enforce_semester_hours=bool(data.get("solver",{}).get("enforce_semester_hours",True)) if mode=="adjusted" else True
         self.calendar=Calendar(data,mode=="weekly")
         self.faculty={r["faculty_id"]:r for r in data["faculty"]}
         self.sections={r["section_id"]:r for r in data["sections"]}
         self.groups={r["group_id"]:r for r in data["student-groups"]}
+        nss_codes={r["subject_code"] for r in data["subjects"] if r.get("subject_type")=="NSS"}
         self.subjects={r["subject_code"] for r in data["subjects"]}
-        self.reqs={r["requirement_id"]:r for r in data["teaching-requirements"]}
+        self.reqs={r["requirement_id"]:r for r in data["teaching-requirements"] if r["subject_code"] not in nss_codes}
         self.target={}
         self.domains={}
         self.lookup={}
@@ -89,10 +92,11 @@ class Problem:
         for rid,r in self.reqs.items():
             self.target[rid]=r["sessions_per_week"] if mode=="weekly" else r["semester_required_minutes"]//r["session_duration_minutes"]
             self.domains[rid]=list(self.choices(r))
-            if len({(c.day,c.start) for c in self.domains[rid]})<self.target[rid]:
-                self.errors.append(f"{rid} needs {self.target[rid]} sessions and has insufficient eligible starts. Check faculty, room, calendar and duration.")
+            required_starts=r["sessions_per_week"] if not self.enforce_semester_hours else self.target[rid]
+            if len({(c.day,c.start) for c in self.domains[rid]})<required_starts:
+                self.errors.append(f"{rid} needs {required_starts} sessions and has insufficient eligible starts. Check faculty, room, calendar and duration.")
             self.lookup.update({c.key():c for c in self.domains[rid]})
-            if sum(1 for s in self.pinned if s["requirement_id"]==rid)>self.target[rid]:
+            if self.enforce_semester_hours and sum(1 for s in self.pinned if s["requirement_id"]==rid)>self.target[rid]:
                 self.errors.append(f"{rid}: protected sessions exceed required coverage.")
         for sec in self.sections:
             eligible_days={c.day for rid,cs in self.domains.items() if self.reqs[rid]["section_id"]==sec for c in cs}
@@ -144,8 +148,15 @@ class Problem:
         if gid and (gid not in self.groups or self.groups[gid]["section_id"]!=r["section_id"]):
             return
         size=self.groups[gid]["batch_strength"] if gid else sec["student_strength"]
-        rooms=[room for room in self.data["rooms"] if room["capacity"]>=size and room["room_type"]==r["required_room_type"]
-               and set(r["required_equipment"] or []).issubset(room["equipment"] or [])]
+        if self.include_rooms:
+            rooms=[room for room in self.data["rooms"] if room["capacity"]>=size and room["room_type"]==r["required_room_type"]
+                   and set(r["required_equipment"] or []).issubset(room["equipment"] or [])]
+        else:
+            all_rooms=self.data["rooms"]
+            pref_room=next((rm for rm in all_rooms if rm["room_id"]==sec.get("preferred_room_id")),None)
+            typed_room=next((rm for rm in all_rooms if rm["room_type"]==r["required_room_type"]),None)
+            chosen_room=pref_room or typed_room or (all_rooms[0] if all_rooms else None)
+            rooms=[chosen_room] if chosen_room else []
         allocation=[a for a in self.data["faculty-allocations"] if a["requirement_id"]==r["requirement_id"]]
         group_keys=self.group_keys(r)
         w=self.data["weights"]
@@ -153,8 +164,12 @@ class Problem:
             day=d.isoformat()
             alloc=[a for a in allocation if self.mode=="weekly" or
                    (not a["effective_start_date"] or a["effective_start_date"]<=day) and (not a["effective_end_date"] or day<=a["effective_end_date"])]
-            team={a["faculty_id"] for a in alloc if a["assignment_role"]=="Team"}
-            options=[{a["faculty_id"]} for a in alloc if a["assignment_role"]!="Team"] or ([set()] if team else [])
+            if r["session_type"]=="Laboratory":
+                team={a["faculty_id"] for a in alloc if a["assignment_role"] in ("Team","Primary")}
+                options=[{a["faculty_id"]} for a in alloc if a["assignment_role"] not in ("Team","Primary")] or ([set()] if team else [])
+            else:
+                team={a["faculty_id"] for a in alloc if a["assignment_role"]=="Team"}
+                options=[{a["faculty_id"]} for a in alloc if a["assignment_role"]!="Team"] or ([set()] if team else [])
             for start,end in self.calendar.blocks(d,r["section_id"],r["session_duration_minutes"]):
                 for option in options:
                     people=tuple(sorted(team|option))
@@ -165,13 +180,13 @@ class Problem:
                         continue
                     for room in rooms:
                         room_id=room["room_id"]
-                        if self.calendar.event_blocks(day,start,end,r["section_id"],people,room_id):
+                        if self.calendar.event_blocks(day,start,end,r["section_id"],people,room_id if self.include_rooms else ""):
                             continue
                         units={"avoid":rules.count("AVOID")}
                         prefer=sum(1 for f in people if self.calendar.has_preference(f,d) and "PREFERRED" not in self.calendar.faculty_rules(f,d,start,end))
                         units["preferred_time"]=prefer
                         units["lab_time"]=int(bool(prefer) and r["session_type"]=="Laboratory")
-                        if sec["preferred_room_id"] and room_id!=sec["preferred_room_id"]:
+                        if self.include_rooms and sec["preferred_room_id"] and room_id!=sec["preferred_room_id"]:
                             units["preferred_room"]=1
                         pref=self.preferences.get(r["requirement_id"])
                         if pref and (self.calendar.pattern(d,r["section_id"])[1],start,room_id,people) not in pref:
@@ -179,7 +194,8 @@ class Problem:
                         if r["requirement_id"] in self.reference_requirements and (r["requirement_id"],day,start,end,room_id,people) not in self.reference_keys:
                             units["disruption"]=1
                         cost=sum(w[k]*n for k,n in units.items())
-                        resources=tuple(group_keys+["room:"+room_id]+["faculty:"+p for p in people])
+                        room_keys=(["room:"+room_id] if self.include_rooms else [])
+                        resources=tuple(group_keys+room_keys+["faculty:"+p for p in people])
                         yield Choice(r["requirement_id"],day,start,end,room_id,people,resources,cost,d.strftime("%G-%V"),tuple((k,n) for k,n in units.items() if n))
 
     def limits(self,c):
@@ -238,8 +254,8 @@ def validate(problem,sessions,complete=True):
         day_counts[c.req,c.day]+=1
         for resource in c.resources:
             buckets[c.day,resource].append((c.start,c.end,sid))
-        for key,units,limit in problem.limits(c):
-            loads[key]+=units
+        for key,load_units,limit in problem.limits(c):
+            loads[key]+=load_units
             if loads[key]>limit:
                 errors.append(f"{sid}: {key} exceeds {limit}.")
     for (day,resource),intervals in buckets.items():
@@ -254,8 +270,11 @@ def validate(problem,sessions,complete=True):
             errors.append(f"{rid}: minimum teaching days are unmet.")
         diff=required-counts[rid]
         missing[rid]=max(diff,0)*problem.reqs[rid]["session_duration_minutes"]
-        if diff<0 or complete and diff>0:
-            errors.append(f"{rid}: scheduled {counts[rid]} of {required} sessions.")
+        if problem.enforce_semester_hours:
+            if diff<0 or complete and diff>0:
+                errors.append(f"{rid}: scheduled {counts[rid]} of {required} sessions.")
+        elif complete and counts[rid]==0 and problem.domains[rid]:
+            errors.append(f"{rid}: no sessions scheduled.")
     by_id={s["session_id"]:session_key(s) for s in sessions}
     for p in problem.pinned:
         if by_id.get(p["session_id"])!=session_key(p):
