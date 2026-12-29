@@ -146,7 +146,7 @@ export function WeekGrid({
                 {starting.map(r=>{
                   const short=shortTitle(r.subject_name,r.subject,r.session_type);
                   const mainLabel=isFaculty
-                    ?`${r.section} · ${r.batch_name?r.batch_name+' ':''}${short} (${r.room_name||r.room})`
+                    ?`${r.section_name||r.section} · ${r.batch_name?r.batch_name+' ':''}${short} (${r.room_name||r.room})`
                     :`${r.batch_name?r.batch_name+' ':''}${short}${r.room&&r.room!==homeRoomId?' ('+(r.room_name||r.room)+')':''}`;
                   return <div
                     key={r.session_id}
@@ -168,7 +168,7 @@ export function WeekGrid({
                       {r.locked&&<Lock size={11}/>}
                       {r.completed&&<CheckCircle2 size={11} color="var(--success)"/>}
                     </div>
-                    {editable&&<small className="muted">{r.section} · {r.faculty}</small>}
+                    {editable&&<small className="muted">{r.section_name||r.section} · {r.faculty}</small>}
                   </div>;
                 })}
               </td>);
@@ -268,6 +268,7 @@ export function OfficialTimetableSheets({
     return {
       ...s,
       section:r.section_id||'',
+      section_name:secMap[r.section_id||'']?.section_name||r.section_id||'',
       subject:r.subject_code||'',
       subject_name:sub.subject_name||r.subject_code||'',
       session_type:r.session_type||'',

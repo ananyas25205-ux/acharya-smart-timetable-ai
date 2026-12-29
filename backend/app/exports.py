@@ -506,10 +506,13 @@ def export(format:str,version_id:str,section:str="",faculty:str="",room:str="",v
         pdf_bytes=_build_official_pdf(data,v,s,config,section=section,faculty=target_fac,week=week)
         fname="faculty-timetable.pdf" if target_fac else "class-timetable.pdf"
         return attachment(pdf_bytes,fname,"application/pdf")
+    sec_names={s["section_id"]:s.get("section_name") or s["section_id"] for s in data.get("sections",[])}
+    fac_names={f["faculty_id"]:f.get("faculty_name") or f["faculty_id"] for f in data.get("faculty",[])}
+    room_names={rm["room_id"]:rm.get("room_name") or rm["room_id"] for rm in data.get("rooms",[])}
     s=[a for a in s if (not section or req[a["requirement_id"]]["section_id"]==section)
        and (not faculty or faculty in a["faculty_ids"]) and (not room or room==a["room_id"])]
     headers=["Date","Start","End","Section","Subject","Faculty","Room"]
-    lines=[[a["day"],clock(a["start_min"]),clock(a["end_min"]),req[a["requirement_id"]]["section_id"],req[a["requirement_id"]]["subject_code"],", ".join(a["faculty_ids"]),a["room_id"]] for a in s]
+    lines=[[a["day"],clock(a["start_min"]),clock(a["end_min"]),sec_names.get(req[a["requirement_id"]]["section_id"],req[a["requirement_id"]]["section_id"]),req[a["requirement_id"]]["subject_code"],", ".join(fac_names.get(fid,fid) for fid in a["faculty_ids"]),room_names.get(a["room_id"],a["room_id"])] for a in s]
     term=data["academic-terms"][0]
     if format=="excel":
         book=Workbook()
@@ -877,7 +880,7 @@ def _build_course_allotment_pdf(allotment):
 
     story=[hdr,Spacer(1,6),grid]
     if allotment["pending"]:
-        pending_txt=", ".join(f"{p['section_id']} {p['short_name']} ({p['hours']}h)" for p in allotment["pending"])
+        pending_txt=", ".join(f"{p.get('section_name') or p['section_id']} {p['short_name']} ({p['hours']}h)" for p in allotment["pending"])
         story.append(Spacer(1,6))
         story.append(Paragraph(f"<b>Pending Courses (Unassigned):</b> {escape(pending_txt)}",s_td))
     else:
